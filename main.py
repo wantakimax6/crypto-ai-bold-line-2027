@@ -172,6 +172,49 @@ def check_line(line):
             'Line must name the mechanism ("bank run") behind the '
             "prediction."
         )
+    # Word-count bound: a one-line prediction must read as one
+    # sentence, not a paragraph squeezed onto one line and not a
+    # fragment. The gate caps characters at 200 but says nothing
+    # about words, so a 200-character line could still be an
+    # unreadable run-on. This line has 29 words; allow 20-40 so the
+    # shape of the line is pinned without freezing the exact count.
+    words = line.split()
+    if len(words) < 20 or len(words) > 40:
+        raise ValueError(
+            "Line must have 20-40 words, found %d: outside that "
+            "range it is a fragment or a run-on, not one bold line."
+            % len(words)
+        )
+    # Single-sentence structure: exactly one sentence, ending in a
+    # single terminal period. Any "?", "!" or extra "." would mean
+    # a second sentence (or an abbreviation such as "U.S.") hiding
+    # inside the line, which the judge would read as two claims
+    # instead of one bold prediction.
+    if line.count(".") != 1 or not line.endswith("."):
+        raise ValueError(
+            "Line must be exactly one sentence ending in a single "
+            "period."
+        )
+    if "?" in line or "!" in line:
+        raise ValueError(
+            "Line must not contain question or exclamation marks: "
+            "one sentence, one claim."
+        )
+    # The line must start with a capital letter: a lowercase start
+    # would read as a continuation of something else, not a
+    # standalone prediction.
+    if not line[0].isupper():
+        raise ValueError("Line must start with a capital letter.")
+    # Exactly one em-dash: the earlier check allows the em-dash as
+    # the only non-ASCII character, but it does not cap how many of
+    # them there are. Two or more would chop the sentence into
+    # fragments; the line is written with exactly one, before
+    # "dumping", so pin that count.
+    if line.count("\u2014") != 1:
+        raise ValueError(
+            "Line must contain exactly one em-dash (found %d)."
+            % line.count("\u2014")
+        )
 
 
 def main():
